@@ -23,7 +23,7 @@ public class MenuController {
 
     @GetMapping
     public List<MenuItem> getMenu() {
-        return menuItemRepository.findAll();
+        return menuItemRepository.findByAvailableTrue();
     }
 
     @GetMapping("/popular")
