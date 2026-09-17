@@ -19,7 +19,8 @@ public class AdminOrderController {
 
     @GetMapping
     public List<Order> getAllOrders() {
-        return orderRepository.findAllByOrderByCreatedAtDesc();
+        return orderRepository.findByPaymentMethodOrPaymentStatusOrderByCreatedAtDesc(
+                PaymentMethod.CASH, PaymentStatus.PAID);
     }
 
     @PatchMapping("/{id}/status")

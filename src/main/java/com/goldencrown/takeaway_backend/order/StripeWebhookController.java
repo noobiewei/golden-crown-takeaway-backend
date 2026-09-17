@@ -1,5 +1,6 @@
 package com.goldencrown.takeaway_backend.order;
 
+import com.goldencrown.takeaway_backend.push.PushNotificationService;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
 import com.stripe.net.Webhook;
@@ -17,10 +18,15 @@ public class StripeWebhookController {
 
     private final OrderRepository orderRepository;
     private final ObjectMapper objectMapper;
+    private final PushNotificationService pushNotificationService;
 
-    public StripeWebhookController(OrderRepository orderRepository, ObjectMapper objectMapper) {
+    public StripeWebhookController(
+            OrderRepository orderRepository,
+            ObjectMapper objectMapper,
+            PushNotificationService pushNotificationService) {
         this.orderRepository = orderRepository;
         this.objectMapper = objectMapper;
+        this.pushNotificationService = pushNotificationService;
     }
 
     @PostMapping("/stripe")
@@ -49,6 +55,7 @@ public class StripeWebhookController {
             orderRepository.findByStripeSessionId(sessionId).ifPresent(order -> {
                 order.setPaymentStatus(PaymentStatus.PAID);
                 orderRepository.save(order);
+                pushNotificationService.notifyNewOrder(order.getId(), order.getCustomerName());
             });
         }
     }

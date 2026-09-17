@@ -117,13 +117,18 @@ public class OrderController {
         }
 
         order = orderRepository.save(order);
-        pushNotificationService.notifyNewOrder(order.getId(), order.getCustomerName());
 
         if (request.paymentMethod() == PaymentMethod.CASH) {
             order.setOrderToken(UUID.randomUUID().toString());
             order = orderRepository.save(order);
+            pushNotificationService.notifyNewOrder(order.getId(), order.getCustomerName());
             return new CreateOrderResponse(order, null);
         }
+
+        // Card orders aren't notified here — the order isn't real yet until
+        // Stripe confirms payment via webhook (StripeWebhookController), so a
+        // customer still entering card details or abandoning checkout never
+        // triggers a notification or gets printed.
 
         Session session = createCheckoutSession(order, deliveryFee);
         order.setStripeSessionId(session.getId());
