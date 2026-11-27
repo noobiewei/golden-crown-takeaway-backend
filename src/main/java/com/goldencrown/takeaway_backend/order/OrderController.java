@@ -5,6 +5,8 @@ import com.goldencrown.takeaway_backend.menu.ExtrasCatalog;
 import com.goldencrown.takeaway_backend.menu.MenuItem;
 import com.goldencrown.takeaway_backend.menu.MenuItemRepository;
 import com.goldencrown.takeaway_backend.push.PushNotificationService;
+import com.goldencrown.takeaway_backend.store.StoreStatus;
+import com.goldencrown.takeaway_backend.store.StoreStatusService;
 import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -45,18 +47,30 @@ public class OrderController {
     private final OrderRepository orderRepository;
     private final MenuItemRepository menuItemRepository;
     private final PushNotificationService pushNotificationService;
+    private final StoreStatusService storeStatusService;
 
     public OrderController(
             OrderRepository orderRepository,
             MenuItemRepository menuItemRepository,
-            PushNotificationService pushNotificationService) {
+            PushNotificationService pushNotificationService,
+            StoreStatusService storeStatusService) {
         this.orderRepository = orderRepository;
         this.menuItemRepository = menuItemRepository;
         this.pushNotificationService = pushNotificationService;
+        this.storeStatusService = storeStatusService;
     }
 
     @PostMapping
     public CreateOrderResponse createOrder(@RequestBody CreateOrderRequest request) throws StripeException {
+        // Checked here (not just in the browser) so orders can't slip through
+        // while closed or paused, e.g. from a checkout page left open.
+        StoreStatus storeStatus = storeStatusService.currentStatus();
+        if (!storeStatus.canOrder()) {
+            throw new IllegalArgumentException(storeStatus.paused()
+                    ? "Sorry, we're not taking online orders right now. Please try again later or give us a call."
+                    : "Sorry, we're closed right now. " + storeStatus.label().replaceFirst("^Closed · opens", "We open") + ".");
+        }
+
         if (request.customerName() == null || request.customerName().isBlank()) {
             throw new IllegalArgumentException("Name is required");
         }
@@ -114,6 +128,10 @@ public class OrderController {
         // checked server-side so it can't be claimed via a direct API call.
         if (request.freeDrinkChoice() != null && subtotal.compareTo(FREE_DRINK_THRESHOLD) >= 0) {
             order.setFreeDrinkChoice(request.freeDrinkChoice());
+        }
+
+        if (!storeStatus.acceptingOrders()) {
+            order.setScheduledFor(storeStatus.preOrderOpensAt());
         }
 
         order = orderRepository.save(order);

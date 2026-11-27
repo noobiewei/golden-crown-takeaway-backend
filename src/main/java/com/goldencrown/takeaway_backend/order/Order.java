@@ -49,6 +49,10 @@ public class Order {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Set for pre-orders placed before opening: when the order is wanted.
+    // Null for normal orders, which are prepared straight away.
+    private LocalDateTime scheduledFor;
+
     private BigDecimal totalPrice = BigDecimal.ZERO;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -87,12 +91,14 @@ public class Order {
     public String getOrderToken() { return orderToken; }
     public FreeDrinkChoice getFreeDrinkChoice() { return freeDrinkChoice; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getScheduledFor() { return scheduledFor; }
     public BigDecimal getTotalPrice() { return totalPrice; }
     public List<OrderItem> getItems() { return items; }
 
     public void setDeliveryFee(BigDecimal deliveryFee) { this.deliveryFee = deliveryFee; }
     public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
     public void setStatus(OrderStatus status) { this.status = status; }
+    public void setScheduledFor(LocalDateTime scheduledFor) { this.scheduledFor = scheduledFor; }
     public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
     public void setStripeSessionId(String stripeSessionId) { this.stripeSessionId = stripeSessionId; }
     public void setOrderToken(String orderToken) { this.orderToken = orderToken; }
