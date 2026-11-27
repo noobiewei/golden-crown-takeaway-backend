@@ -1,8 +1,10 @@
 package com.goldencrown.takeaway_backend.order;
 
 import com.goldencrown.takeaway_backend.assistant.TranslationService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -17,10 +19,26 @@ public class AdminOrderController {
         this.translationService = translationService;
     }
 
+    // With no dates this returns every order, exactly as before — the
+    // print-agent polls this endpoint without parameters, so that behaviour
+    // must not change. The admin page passes ?from=YYYY-MM-DD&to=YYYY-MM-DD
+    // (both inclusive, UK local dates) to see a single day or a range.
     @GetMapping
-    public List<Order> getAllOrders() {
-        return orderRepository.findByPaymentMethodOrPaymentStatusOrderByCreatedAtDesc(
-                PaymentMethod.CASH, PaymentStatus.PAID);
+    public List<Order> getAllOrders(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        if (from == null && to == null) {
+            return orderRepository.findByPaymentMethodOrPaymentStatusOrderByCreatedAtDesc(
+                    PaymentMethod.CASH, PaymentStatus.PAID);
+        }
+        LocalDate start = from != null ? from : to;
+        LocalDate end = to != null ? to : from;
+        if (end.isBefore(start)) {
+            throw new IllegalArgumentException("'from' date must be on or before 'to' date");
+        }
+        return orderRepository.findStaffVisibleBetween(
+                PaymentMethod.CASH, PaymentStatus.PAID,
+                start.atStartOfDay(), end.plusDays(1).atStartOfDay());
     }
 
     @PatchMapping("/{id}/status")
