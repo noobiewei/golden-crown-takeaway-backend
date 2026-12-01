@@ -26,7 +26,7 @@ public class OrderController {
     private static final BigDecimal MINIMUM_DELIVERY_ORDER = new BigDecimal("15");
     private static final BigDecimal STANDARD_DELIVERY_FEE = new BigDecimal("1.30");
     private static final BigDecimal HIGHER_DELIVERY_FEE = new BigDecimal("3.00");
-    private static final BigDecimal FREE_DRINK_THRESHOLD = new BigDecimal("55");
+    private static final BigDecimal FREE_DRINK_THRESHOLD = new BigDecimal("60");
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
