@@ -25,7 +25,7 @@ public final class OpeningHours {
     );
 
     /** Pre-orders for the same evening are accepted from this time of day. */
-    public static final LocalTime PRE_ORDERS_FROM = LocalTime.of(12, 0);
+    public static final LocalTime PRE_ORDERS_FROM = LocalTime.of(16, 0);
 
     private OpeningHours() {}
 

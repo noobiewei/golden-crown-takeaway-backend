@@ -48,12 +48,13 @@ class StoreStatusServiceTest {
     }
 
     @Test
-    void preOrdersFromNoonUntilOpening() {
-        StoreStatus morning = at(TUESDAY, 11, 59);
+    void preOrdersFrom4pmUntilOpening() {
+        StoreStatus morning = at(TUESDAY, 15, 59);
         assertFalse(morning.canOrder());
         assertEquals("Closed · opens today at 5pm", morning.label());
 
         StoreStatus afternoon = at(TUESDAY, 16, 0);
+        assertTrue(at(TUESDAY, 16, 59).canOrder());
         assertFalse(afternoon.acceptingOrders());
         assertTrue(afternoon.canOrder());
         assertEquals(TUESDAY.atTime(17, 0), afternoon.preOrderOpensAt());
@@ -94,7 +95,7 @@ class StoreStatusServiceTest {
         assertEquals("Online orders are currently paused", s.label());
 
         // Pre-orders are blocked too.
-        assertFalse(at(TUESDAY, 16, 0, settings).canOrder());
+        assertFalse(at(TUESDAY, 16, 30, settings).canOrder());
     }
 
     @Test
@@ -103,7 +104,7 @@ class StoreStatusServiceTest {
         settings.setSpecialOpening(MONDAY, LocalTime.of(17, 0), LocalTime.of(22, 30));
 
         assertTrue(at(MONDAY, 18, 0, settings).acceptingOrders());
-        assertEquals(MONDAY.atTime(17, 0), at(MONDAY, 15, 0, settings).preOrderOpensAt());
+        assertEquals(MONDAY.atTime(17, 0), at(MONDAY, 16, 30, settings).preOrderOpensAt());
         assertFalse(at(MONDAY, 22, 30, settings).canOrder());
 
         // Sunday night now points to the extra Monday opening.
